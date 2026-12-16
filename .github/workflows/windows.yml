@@ -1,0 +1,48 @@
+name: Build Murattilun Quran (Windows)
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: windows-latest
+    timeout-minutes: 90
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: kit
+      - name: Get the full app source
+        run: |
+          git clone https://github.com/zonetecde/QuranCaption.git app
+          cd app && git checkout 579633796941bec7be08c13d592091fb8bd3c59e && git lfs pull
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Get ffmpeg and yt-dlp
+        run: |
+          mkdir -p app/src-tauri/binaries
+          curl -fL -o app/src-tauri/binaries/yt-dlp.exe https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe
+          curl -fL -o ffmpeg.7z https://www.gyan.dev/ffmpeg/builds/ffmpeg-release-full.7z
+          7z x ffmpeg.7z -offx -y
+          cp ffx/*/bin/ffmpeg.exe ffx/*/bin/ffprobe.exe app/src-tauri/binaries/
+      - name: Apply our changes
+        env:
+          PYTHONUTF8: '1'
+        run: |
+          cd app
+          python ../kit/custom/patch.py
+          npm install
+          npx tauri icon ../kit/custom/logo.png
+          cp ../kit/custom/logo.png static/favicon.png
+      - name: Build installer
+        run: |
+          cd app
+          npx tauri build --bundles nsis
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Murattilun-Quran-Windows
+          path: app/src-tauri/target/release/bundle/nsis/*.exe
+          if-no-files-found: error
