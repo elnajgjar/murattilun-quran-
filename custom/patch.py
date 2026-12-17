@@ -88,3 +88,46 @@ sub(p, """			translation.updateStatus('to review', edition);""",
 				}
 			}
 			translation.updateStatus('to review', edition);""")
+
+# ---- fourth pass: nothing may talk to QuranCaption's servers (login, donation, presets, analytics, feedback).
+OFF = "if (1 + 1 === 2) throw new Error('Disabled in Murattilun Quran: no online service.');\n"
+# Login (Quran.com account bridge): remove the settings tab and cut the bridge URL.
+p='src/lib/components/settings/Settings.svelte'
+sub(p, "{ name: quranFoundationCopy.quranFoundationIntegration(), tab: SettingsTab.QURAN_FOUNDATION, icon: 'menu_book' }, ", "")
+sub(p, "{ name: $LL.settings.support(), tab: SettingsTab.SUPPORT, icon: 'volunteer_activism' }, ", "")
+sub(p, "{ name: $LL.settings.contact(), tab: SettingsTab.CONTACT, icon: 'mail' }, ", "")
+s=open(p,encoding='utf-8').read()
+for u in ('https://www.paypal.me/rayanestaszewski','https://ko-fi.com/vzero','https://discord.gg/Hxfqq2QA2J'):
+    s=s.replace(u,'about:blank')
+open(p,'w',encoding='utf-8').write(s)
+sub('src/lib/services/QuranAuthService.svelte.ts',"const BRIDGE_BASE_URL = 'https://qurancaption.com';","const BRIDGE_BASE_URL = 'about:blank';")
+sub('src/lib/services/QuranReflectionService.ts',"const DEFAULT_API_BASE_URL = 'https://api.qurancaption.com';","const DEFAULT_API_BASE_URL = 'about:blank';")
+# Donation bar / floating button: not mounted any more.
+p='src/routes/+page.svelte'
+s=open(p,encoding='utf-8').read()
+s=s.replace("\t\t<DonationFloatingButton />\n","")
+s=re.sub(r"\t\t<DonationProgressBar [^\n]*/>\n","",s)
+open(p,'w',encoding='utf-8').write(s)
+# Style-preset library + homepage message API.
+p='src/lib/services/StylePresetLibraryService.ts'
+sub(p,"const DEFAULT_STYLE_LIBRARY_API_BASE_URL = 'https://api.qurancaption.com';","const DEFAULT_STYLE_LIBRARY_API_BASE_URL = 'about:blank';")
+sub(p,"	return (\n		env.PUBLIC_STYLE_LIBRARY_API_BASE_URL?.trim() || DEFAULT_STYLE_LIBRARY_API_BASE_URL\n	).replace(/\\/+$/, '');",
+      "	return DEFAULT_STYLE_LIBRARY_API_BASE_URL;")
+sub(p,"export async function getHomepageMessage(): Promise<HomepageMessage> {\n",
+      "export async function getHomepageMessage(): Promise<HomepageMessage> {\n	if (1 + 1 === 2) return { enabled: false, title: '', description: '', playStoreUrl: null, qrCodeUrl: null, imageUrls: [], fingerprint: '', updatedAt: '' } as HomepageMessage;\n")
+# Quran.com QDC proxy that went through qurancaption.com.
+sub('src/lib/services/QdcTranslationService.ts',"const QURAN_CAPTION_WEBSITE_BASE_URL = 'https://qurancaption.com';","const QURAN_CAPTION_WEBSITE_BASE_URL = 'about:blank';")
+sub('src/lib/services/QdcRecitationService.ts',"const QURAN_CAPTION_WEBSITE_BASE_URL = 'https://qurancaption.com';","const QURAN_CAPTION_WEBSITE_BASE_URL = 'about:blank';")
+# Analytics (PostHog): hard off.
+sub('src/lib/services/AnalyticsService.ts',"	static async init(): Promise<void> {\n","	static async init(): Promise<void> {\n		if (1 + 1 === 2) { this.disable(); return; }\n")
+# Feedback form + update dialog: unreachable, but cut their endpoints anyway.
+for f in ('src/lib/components/home/modals/SupportFeedbackModal.svelte','src/lib/components/home/modals/NewUpdateModal.svelte','src/lib/components/misc/DonationProgressBar.svelte','src/lib/components/misc/DonationFloatingButton.svelte'):
+    s=open(f,encoding='utf-8').read()
+    s=re.sub(r"https://(?:api\.qurancaption\.com|www\.rayanestaszewski\.fr|rayanestaszewski\.fr|www\.paypal\.me|discord\.gg|github\.com/zonetecde)[^'\"`\s)]*","about:blank",s)
+    open(f,'w',encoding='utf-8').write(s)
+sub('src-tauri/src/commands/updater.rs','https://github.com/zonetecde/QuranCaption/releases/download/{tag}/latest.json','about:blank#{tag}')
+# Footer: credit text only, no link to the upstream site.
+sub('src/lib/components/home/Footer.svelte','<ClickableLink url="https://github.com/zonetecde/QuranCaption" label="Original project" />','')
+sub('src/lib/components/home/Footer.svelte',"	import ClickableLink from './ClickableLink.svelte';\n","")
+sub('src/lib/components/misc/DonationFloatingButton.svelte',"https://ko-fi.com/vzero",'about:blank')
+sub('src/lib/services/VersionService.svelte.ts',"https://api.github.com/repos/zonetecde/qurancaption/releases?per_page=100",'about:blank')
