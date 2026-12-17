@@ -2,6 +2,8 @@ name: Build Murattilun Quran (Windows)
 on:
   workflow_dispatch:
   push:
+permissions:
+  contents: write
 jobs:
   build:
     runs-on: windows-latest
@@ -46,3 +48,11 @@ jobs:
           name: Murattilun-Quran-Windows
           path: app/src-tauri/target/release/bundle/nsis/*.exe
           if-no-files-found: error
+      - name: Keep the installer permanently (draft release, visible to the owner only)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "build-${{ github.run_number }}" app/src-tauri/target/release/bundle/nsis/*.exe \
+            --repo "${{ github.repository }}" --draft --target "${{ github.sha }}" \
+            --title "مرتلون قرآن - نسخة ${{ github.run_number }}" \
+            --notes "Based on QuranCaption by Rayane Staszewski (CC BY-NC 4.0), modified."

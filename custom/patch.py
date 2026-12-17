@@ -29,3 +29,34 @@ open('src/lib/components/home/Footer.svelte','w',encoding='utf-8').write('''<scr
 	</div>
 </footer>
 ''')
+
+# ---- second pass: file names and remaining visible branding
+import os, shutil
+p='src-tauri/tauri.conf.json'
+c=json.load(open(p,encoding='utf-8')); c['mainBinaryName']='Murattilun Quran'
+json.dump(c,open(p,'w',encoding='utf-8'),ensure_ascii=False,indent='\t')
+rules = [
+    (r'qurancaption_(?=project_|subtitles_|backup_|batch_|chapters_|requirements_|multi_)', 'murattilun_'),
+    (r'qurancaption-(?=export-cache|local-|seg|mfa|hifz|preproc|fast-export|audio-effect)', 'murattilun-'),
+    (r'#QuranCaption', '#مرتلون_قرآن'),
+    (r'"QuranCaption";', '"MurattilunQuran";'),
+    (r'QuranCaption needs', 'Murattilun Quran needs'),
+    (r"(large_image_text: |app_name: )'Quran Caption'", r"\1'Murattilun Quran'"),
+    (r"'Quran Caption (Review|Bug Report|Feature Request)'", r"'Murattilun Quran \1'"),
+    (r'<title>Quran Caption</title>', '<title>Murattilun Quran</title>'),
+]
+for root in ('src/lib', 'src/routes', 'src-tauri/src'):
+    for d,_,fs in os.walk(root):
+        for f in fs:
+            if not f.endswith(('.ts','.svelte','.rs','.js')): continue
+            path=os.path.join(d,f)
+            s=open(path,encoding='utf-8',newline='').read(); n=s
+            for a,b in rules: n=re.sub(a,b,n)
+            if n!=s: open(path,'w',encoding='utf-8',newline='').write(n)
+sub('src/lib/i18n/ar/settings.ts', 'استخدام شرح القرآن', 'استخدام مرتلون قرآن')
+sub('src/lib/i18n/ar/home.ts', 'نظرة عامة على شرح القرآن', 'نظرة عامة على مرتلون قرآن')
+sub('src/lib/i18n/ar/export.ts', 'تعزيز التسمية التوضيحية للقرآن', 'الترويج لمرتلون قرآن')
+sub('src/lib/i18n/ar/export.ts', 'إضافة بطاقة ترويج للتعليق على القرآن الكريم', 'إضافة بطاقة مرتلون قرآن')
+here=os.path.dirname(os.path.abspath(__file__))
+for n in ('quran_caption_intro.png','quran_caption_intro_phone.png'):
+    shutil.copy(os.path.join(here,n), os.path.join('src-tauri/resources',n))
