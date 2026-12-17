@@ -60,3 +60,31 @@ sub('src/lib/i18n/ar/export.ts', 'إضافة بطاقة ترويج للتعلي�
 here=os.path.dirname(os.path.abspath(__file__))
 for n in ('quran_caption_intro.png','quran_caption_intro_phone.png'):
     shutil.copy(os.path.join(here,n), os.path.join('src-tauri/resources',n))
+
+# ---- third pass: English translations need no manual review.
+# A partial-ayah subtitle shows the full, unmodified ayah translation and is complete.
+p='src/lib/classes/ProjectTranslation.svelte.ts'
+sub(p, "subtitle.isFullVerse ? 'completed by default' : 'to review'",
+       "subtitle.isFullVerse || edition.language === 'English' ? 'completed by default' : 'to review'")
+sub(p, "isFullVerse ? 'completed by default' : 'to review'\n				);",
+       "isFullVerse || translationEdition.language === 'English'\n						? 'completed by default'\n						: 'to review'\n				);")
+p='src/lib/classes/tracks/subtitles/SubtitleSplitService.ts'
+sub(p, "				inherited.status = 'to review';",
+"""				// An untouched full-ayah English translation stays complete after a split.
+				inherited.status =
+					edition.startsWith('eng') && translation.status === 'completed by default'
+						? 'completed by default'
+						: 'to review';""")
+p='src/lib/services/autoSegmentation/apply-segmentation.ts'
+sub(p, """			translation.updateStatus('to review', edition);""",
+"""			if (edition.language === 'English') {
+				const full = project.content.projectTranslation.getVerseTranslation(
+					edition,
+					clip.getVerseKey()
+				);
+				if (full && translation.text === full) {
+					translation.updateStatus('completed by default', edition);
+					continue;
+				}
+			}
+			translation.updateStatus('to review', edition);""")
