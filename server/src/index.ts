@@ -146,7 +146,7 @@ export default {
     if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: CORS });
     const url = new URL(req.url); const p = url.pathname.replace(/\/+$/, '') || '/';
     try {
-      if (p === '/') return json({ name: 'Murattilun Quran server', ok: true });
+      if (p === '/') return json({ name: 'Qurani server', ok: true });
       if (p === '/presets' && req.method === 'GET') return json(await listPresets(env, url));
       if (p === '/presets' && req.method === 'POST') return await publish(env, req, url.origin);
       if (p === '/tags/popular') {
