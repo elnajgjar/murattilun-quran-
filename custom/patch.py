@@ -90,6 +90,9 @@ sub(p, """			translation.updateStatus('to review', edition);""",
 			translation.updateStatus('to review', edition);""")
 
 # ---- fourth pass: nothing may talk to QuranCaption's servers (login, donation, presets, analytics, feedback).
+# Our own server (server/ in this repo): its address lives in custom/server_url.txt. Empty = online features off.
+SERVER = open(os.path.join(here,'server_url.txt'),encoding='utf-8').read().strip().rstrip('/') if os.path.exists(os.path.join(here,'server_url.txt')) else ''
+BASE = SERVER or 'about:blank'
 OFF = "if (1 + 1 === 2) throw new Error('Disabled in Murattilun Quran: no online service.');\n"
 # Login (Quran.com account bridge): remove the settings tab and cut the bridge URL.
 p='src/lib/components/settings/Settings.svelte'
@@ -110,14 +113,14 @@ s=re.sub(r"\t\t<DonationProgressBar [^\n]*/>\n","",s)
 open(p,'w',encoding='utf-8').write(s)
 # Style-preset library + homepage message API.
 p='src/lib/services/StylePresetLibraryService.ts'
-sub(p,"const DEFAULT_STYLE_LIBRARY_API_BASE_URL = 'https://api.qurancaption.com';","const DEFAULT_STYLE_LIBRARY_API_BASE_URL = 'about:blank';")
+sub(p,"const DEFAULT_STYLE_LIBRARY_API_BASE_URL = 'https://api.qurancaption.com';","const DEFAULT_STYLE_LIBRARY_API_BASE_URL = '"+BASE+"';")
 sub(p,"	return (\n		env.PUBLIC_STYLE_LIBRARY_API_BASE_URL?.trim() || DEFAULT_STYLE_LIBRARY_API_BASE_URL\n	).replace(/\\/+$/, '');",
       "	return DEFAULT_STYLE_LIBRARY_API_BASE_URL;")
-sub(p,"export async function getHomepageMessage(): Promise<HomepageMessage> {\n",
+if not SERVER: sub(p,"export async function getHomepageMessage(): Promise<HomepageMessage> {\n",
       "export async function getHomepageMessage(): Promise<HomepageMessage> {\n	if (1 + 1 === 2) return { enabled: false, title: '', description: '', playStoreUrl: null, qrCodeUrl: null, imageUrls: [], fingerprint: '', updatedAt: '' } as HomepageMessage;\n")
 # Quran.com QDC proxy that went through qurancaption.com.
-sub('src/lib/services/QdcTranslationService.ts',"const QURAN_CAPTION_WEBSITE_BASE_URL = 'https://qurancaption.com';","const QURAN_CAPTION_WEBSITE_BASE_URL = 'about:blank';")
-sub('src/lib/services/QdcRecitationService.ts',"const QURAN_CAPTION_WEBSITE_BASE_URL = 'https://qurancaption.com';","const QURAN_CAPTION_WEBSITE_BASE_URL = 'about:blank';")
+sub('src/lib/services/QdcTranslationService.ts',"const QURAN_CAPTION_WEBSITE_BASE_URL = 'https://qurancaption.com';","const QURAN_CAPTION_WEBSITE_BASE_URL = '"+BASE+"';")
+sub('src/lib/services/QdcRecitationService.ts',"const QURAN_CAPTION_WEBSITE_BASE_URL = 'https://qurancaption.com';","const QURAN_CAPTION_WEBSITE_BASE_URL = '"+BASE+"';")
 # Analytics (PostHog): hard off.
 sub('src/lib/services/AnalyticsService.ts',"	static async init(): Promise<void> {\n","	static async init(): Promise<void> {\n		if (1 + 1 === 2) { this.disable(); return; }\n")
 # Feedback form + update dialog: unreachable, but cut their endpoints anyway.

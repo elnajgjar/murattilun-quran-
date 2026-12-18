@@ -1,0 +1,8 @@
+{
+  "name": "murattilun-server",
+  "main": "src/index.ts",
+  "compatibility_date": "2025-01-01",
+  "d1_databases": [{ "binding": "DB", "database_name": "murattilun-db", "database_id": "PUT-YOUR-D1-ID-HERE" }],
+  "r2_buckets": [{ "binding": "FILES", "bucket_name": "murattilun-files" }],
+  "vars": { "PUBLISHING_ENABLED": "true" }
+}
